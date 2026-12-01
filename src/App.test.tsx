@@ -10,8 +10,8 @@ describe('App', () => {
     const { unmount } = render(<App />)
 
     await user.click(screen.getByRole('button', { name: /רגליים \+ ידיים/ }))
-    const curl = screen.getByRole('region', { name: 'כפיפת מרפקים בכבל' })
-    await user.click(within(curl).getByRole('button', { name: 'עריכת כפיפת מרפקים בכבל' }))
+    const curl = screen.getByRole('region', { name: 'כפיפת מרפקים חוט' })
+    await user.click(within(curl).getByRole('button', { name: 'עריכת כפיפת מרפקים חוט' }))
     await user.type(within(curl).getByLabelText('שם מכונה 1'), 'כבל')
     await user.type(within(curl).getByLabelText('משקל מכונה 1'), '12.5')
     await user.click(within(curl).getByRole('button', { name: 'שמור' }))

@@ -7,8 +7,11 @@ export const defaultExercises: Exercise[] = [
   { id: 'hip-adduction', name: 'מקרבים', type: 'weight' },
   { id: 'glutes', name: 'ישבן', type: 'weight' },
   { id: 'calf-raise', name: 'תאומים', type: 'weight' },
-  { id: 'cable-biceps-curl', name: 'כפיפת מרפקים בכבל', type: 'weight' },
-  { id: 'cable-triceps-extension', name: 'פשיטת מרפקים בכבל', type: 'weight' },
+  // Renamed exercises keep their old ids so saved plans stay attached to them
+  { id: 'cable-biceps-curl', name: 'כפיפת מרפקים חוט', type: 'weight' },
+  { id: 'bar-biceps-curl', name: 'כפיפת מרפקים מוט', type: 'weight' },
+  { id: 'cable-triceps-extension', name: 'פשיטת מרפקים קדמית מלמעלה', type: 'weight' },
+  { id: 'overhead-triceps-extension', name: 'פשיטת מרפקים אחורית מלמטה', type: 'weight' },
   { id: 'bench-press', name: 'לחיצת חזה', type: 'weight' },
   { id: 'lat-pulldown', name: 'פולי עליון', type: 'weight' },
   { id: 'machine-fly', name: 'פרפר במכונה', type: 'weight' },
@@ -31,7 +34,9 @@ export const defaultWorkouts: Workout[] = [
     'glutes',
     'calf-raise',
     'cable-biceps-curl',
+    'bar-biceps-curl',
     'cable-triceps-extension',
+    'overhead-triceps-extension',
   ]),
   builtInWorkout('chest-back-shoulders-cardio', 'חזה, גב, כתפיים + קרדיו', [
     'bench-press',
