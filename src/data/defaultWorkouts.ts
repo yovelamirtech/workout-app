@@ -16,6 +16,7 @@ export const defaultExercises: Exercise[] = [
   { id: 'lat-pulldown', name: 'פולי עליון', type: 'weight' },
   { id: 'machine-fly', name: 'פרפר במכונה', type: 'weight' },
   { id: 'machine-row', name: 'חתירה במכונה', type: 'weight' },
+  { id: 'rear-delt-fly', name: 'פרפר אחורי במכונה', type: 'weight' },
   { id: 'cable-lateral-raise', name: 'הרחקת כתפיים בכבל', type: 'weight' },
   { id: 'incline-walk', name: 'הליכה בשיפוע', type: 'cardio' },
 ]
@@ -43,6 +44,7 @@ export const defaultWorkouts: Workout[] = [
     'lat-pulldown',
     'machine-fly',
     'machine-row',
+    'rear-delt-fly',
     'cable-lateral-raise',
     'incline-walk',
   ]),
