@@ -12,6 +12,30 @@ export interface AppData {
   rotation: Rotation
 }
 
+// Exercises that were merged into another one: old id → new id
+const MERGED_EXERCISES: Record<string, string> = { 'cable-lateral-raise': 'lateral-raise' }
+
+// Moves saved plans to the merged exercise, keeping the machines of both
+function mergePlans(plans: Plans): Plans {
+  const merged = { ...plans }
+  for (const [oldId, newId] of Object.entries(MERGED_EXERCISES)) {
+    const old = merged[oldId]
+    if (!old) continue
+    delete merged[oldId]
+    merged[newId] = { ...merged[newId], machines: [...(merged[newId]?.machines ?? []), ...old.machines] }
+  }
+  return merged
+}
+
+// A workout that had both exercises keeps one of them
+function mergeExercises(workout: Workout): Workout {
+  const exercises = workout.exercises.map((e) => ({ ...e, exerciseId: MERGED_EXERCISES[e.exerciseId] ?? e.exerciseId }))
+  return {
+    ...workout,
+    exercises: exercises.filter((e, i) => exercises.findIndex((other) => other.exerciseId === e.exerciseId) === i),
+  }
+}
+
 function initialData(): AppData {
   return {
     workouts: structuredClone(defaultWorkouts),
@@ -30,9 +54,9 @@ export function loadData(): AppData {
     if (!Array.isArray(data?.workouts) || !Array.isArray(data.customExercises) || !data.plans) return initial
     return {
       // The default workouts can't be edited in the app, so they always come from the code
-      workouts: [...initial.workouts, ...data.workouts.filter((w) => !w.builtIn)],
+      workouts: [...initial.workouts, ...data.workouts.filter((w) => !w.builtIn).map(mergeExercises)],
       customExercises: data.customExercises,
-      plans: data.plans,
+      plans: mergePlans(data.plans),
       rotation: data.rotation ?? initial.rotation,
     }
   } catch {

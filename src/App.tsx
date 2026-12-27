@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { defaultExercises } from './data/defaultWorkouts'
 import { addExerciseToWorkout, createExercise, createWorkout } from './lib/plan'
-import { advanceRotation, localDate, markOpened } from './lib/rotation'
+import { advanceRotation, chooseWorkout, localDate, markOpened } from './lib/rotation'
 import { loadData, saveData, type AppData } from './lib/storage'
 import type { ExercisePlan, ExerciseType, Workout } from './lib/types'
 import HomeScreen from './screens/HomeScreen'
@@ -89,6 +89,7 @@ export default function App() {
             workouts={data.workouts}
             highlightedId={highlightedId}
             onOpenWorkout={openWorkout}
+            onHighlight={(workoutId) => setData((d) => ({ ...d, rotation: chooseWorkout(workoutId) }))}
             onCreateWorkout={addWorkout}
           />
         )}

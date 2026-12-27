@@ -120,5 +120,33 @@ describe('App', () => {
       act(() => void document.dispatchEvent(new Event('visibilitychange')))
       expect(highlighted()).toContain('יום 3')
     })
+
+    it('can be set by hand, also to undo opening a day by mistake', () => {
+      startAt(new Date(2026, 11, 27, 18))
+      const choose = (name: RegExp) => {
+        open(/שינוי היום המסומן/)
+        open(name)
+      }
+      const nextDay = (day: number) => {
+        vi.setSystemTime(new Date(2026, 11, day, 8))
+        act(() => void document.dispatchEvent(new Event('visibilitychange')))
+      }
+
+      // Opened by mistake, fixed on the same day: stays on day 1 tomorrow
+      open(/יום 1/)
+      fireEvent.click(back())
+      choose(/יום 1/)
+      nextDay(28)
+      expect(highlighted()).toContain('יום 1')
+
+      // Noticed only a day later, after it moved on: go back
+      open(/יום 1/)
+      fireEvent.click(back())
+      nextDay(29)
+      expect(highlighted()).toContain('יום 2')
+      choose(/יום 1/)
+      expect(highlighted()).toContain('יום 1')
+      expect(loadData().rotation).toEqual({ workoutId: 'day-1', openedOn: null })
+    })
   })
 })

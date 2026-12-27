@@ -8,7 +8,7 @@ A simple, mobile-first web app (Hebrew, RTL) that keeps your **workout plan**: o
 - Tap "ערוך" on one exercise, change it, tap "שמור". Only that exercise is edited, and the change is saved right away for next time. There is no history and no "finish workout" step.
 - One exercise can be done on several machines; each has its own name, weight and unit.
 - The four default workouts (day 1–4) have a fixed exercise list with sets, reps and rest times; supersets are shown as one group.
-- The home screen highlights the workout to do. The highlight moves to the next day only after the highlighted workout was opened and that calendar day is over.
+- The home screen highlights the workout to do. The highlight moves to the next day only after the highlighted workout was opened and that calendar day is over. It can also be set by hand ("שינוי היום המסומן").
 - You can create your own workouts, add, remove or reorder exercises (existing ones or new ones you create), rename and delete them.
 - Machines and weights belong to the exercise: change them in one workout and they change in every workout that has it.
 - Everything is stored locally in the browser (localStorage). No backend, no login.

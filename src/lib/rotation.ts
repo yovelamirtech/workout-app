@@ -16,6 +16,12 @@ export function advanceRotation(rotation: Rotation, workouts: Workout[], today: 
   return { workoutId: workouts[(index + 1) % workouts.length].id, openedOn: null }
 }
 
+// The user picks the highlighted workout. It counts as not opened yet, even if it was opened
+// today, so choosing the same workout again undoes opening it by mistake.
+export function chooseWorkout(workoutId: string): Rotation {
+  return { workoutId, openedOn: null }
+}
+
 // Only opening the highlighted workout counts: looking at another day changes nothing
 export function markOpened(rotation: Rotation, workoutId: string, today: string): Rotation {
   if (workoutId !== rotation.workoutId || rotation.openedOn !== null) return rotation

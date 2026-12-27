@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { advanceRotation, localDate, markOpened } from './rotation'
+import { advanceRotation, chooseWorkout, localDate, markOpened } from './rotation'
 import type { Workout } from './types'
 
 const days: Workout[] = ['a', 'b', 'c'].map((id) => ({ id, name: id, builtIn: true, exercises: [] }))
@@ -30,6 +30,12 @@ describe('advanceRotation', () => {
 
   it('starts over when the saved workout no longer exists', () => {
     expect(advanceRotation({ workoutId: 'x', openedOn: null }, days, '2026-01-01').workoutId).toBe('a')
+  })
+})
+
+describe('chooseWorkout', () => {
+  it('highlights the workout until it is opened again', () => {
+    expect(advanceRotation(chooseWorkout('b'), days, '2030-01-01').workoutId).toBe('b')
   })
 })
 
