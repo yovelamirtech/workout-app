@@ -38,6 +38,27 @@ describe('storage', () => {
     expect(loadData()).toEqual(data)
   })
 
+  it('merges the cable lateral raise into the lateral raise, keeping the machines of both', () => {
+    const free = { machine: 'משקולות', weight: 8, unit: 'kg' as const }
+    const cable = { machine: 'כבל', weight: 5, unit: 'kg' as const }
+    const both = { ...custom, exercises: [{ exerciseId: 'cable-lateral-raise' }, { exerciseId: 'lateral-raise' }] }
+    const saved = {
+      ...data,
+      workouts: [both],
+      plans: { 'lateral-raise': { machines: [free] }, 'cable-lateral-raise': { machines: [cable] } },
+    }
+    saveData(saved)
+    const loaded = loadData()
+    expect(loaded.plans).toEqual({ 'lateral-raise': { machines: [free, cable] } })
+    expect(loaded.workouts.at(-1)?.exercises).toEqual([{ exerciseId: 'lateral-raise' }])
+    // Loading merged data again adds nothing
+    saveData(loaded)
+    expect(loadData()).toEqual(loaded)
+
+    saveData({ ...saved, plans: { 'cable-lateral-raise': { machines: [cable] } } })
+    expect(loadData().plans).toEqual({ 'lateral-raise': { machines: [cable] } })
+  })
+
   it('ignores data from older versions and starts from scratch', () => {
     localStorage.setItem('workout-log:v1', JSON.stringify({ sessions: [] }))
     localStorage.setItem('workout-plan:v1', JSON.stringify({ workouts: [custom], customExercises: [] }))
