@@ -1,4 +1,13 @@
-import type { CardioPlan, Exercise, ExerciseType, MachineEntry, WeightUnit, Workout, WorkoutExercise } from './types'
+import type {
+  CardioPlan,
+  Exercise,
+  ExercisePlan,
+  ExerciseType,
+  MachineEntry,
+  WeightUnit,
+  Workout,
+  WorkoutExercise,
+} from './types'
 
 const UNIT_LABELS: Record<WeightUnit, string> = { kg: 'ק״ג', lb: 'פאונד', other: '' }
 
@@ -34,17 +43,30 @@ export function cleanMachines(entries: MachineEntry[]): MachineEntry[] {
     .filter((entry) => entry.machine !== '' || entry.weight > 0)
 }
 
-export function updateWorkoutExercise(workout: Workout, updated: WorkoutExercise): Workout {
-  return {
-    ...workout,
-    exercises: workout.exercises.map((item) => (item.exerciseId === updated.exerciseId ? updated : item)),
+export function emptyPlan(): ExercisePlan {
+  return { machines: [] }
+}
+
+// "60 שנ׳", "90 שנ׳", "2 דק׳"
+export function formatRest(seconds: number): string {
+  return seconds >= 120 && seconds % 60 === 0 ? `${seconds / 60} דק׳` : `${seconds} שנ׳`
+}
+
+// Splits a list into single exercises and supersets (neighbours with the same superset number)
+export function groupSupersets<T extends Pick<WorkoutExercise, 'superset'>>(items: T[]): T[][] {
+  const groups: T[][] = []
+  for (const item of items) {
+    const last = groups.at(-1)
+    if (last && item.superset !== undefined && last[0].superset === item.superset) last.push(item)
+    else groups.push([item])
   }
+  return groups
 }
 
 // An exercise appears at most once in a workout
 export function addExerciseToWorkout(workout: Workout, exerciseId: string): Workout {
   if (workout.exercises.some((item) => item.exerciseId === exerciseId)) return workout
-  return { ...workout, exercises: [...workout.exercises, { exerciseId, machines: [] }] }
+  return { ...workout, exercises: [...workout.exercises, { exerciseId }] }
 }
 
 export function removeExerciseFromWorkout(workout: Workout, exerciseId: string): Workout {

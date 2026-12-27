@@ -6,7 +6,7 @@ import HomeScreen from './HomeScreen'
 
 function renderScreen() {
   const props = { onOpenWorkout: vi.fn(), onCreateWorkout: vi.fn() }
-  render(<HomeScreen workouts={defaultWorkouts} {...props} />)
+  render(<HomeScreen workouts={defaultWorkouts} highlightedId="day-2" {...props} />)
   return props
 }
 
@@ -15,8 +15,15 @@ describe('HomeScreen', () => {
     const user = userEvent.setup()
     const { onOpenWorkout } = renderScreen()
 
-    await user.click(screen.getByRole('button', { name: /חזה, גב, כתפיים \+ קרדיו/ }))
-    expect(onOpenWorkout).toHaveBeenCalledWith('chest-back-shoulders-cardio')
+    await user.click(screen.getByRole('button', { name: /יום 1/ }))
+    expect(onOpenWorkout).toHaveBeenCalledWith('day-1')
+  })
+
+  it('highlights one workout', () => {
+    renderScreen()
+    const marked = screen.getAllByRole('button', { name: /האימון להיום/ })
+    expect(marked).toHaveLength(1)
+    expect(marked[0]).toHaveTextContent('יום 2')
   })
 
   it('creates a new workout with a name', async () => {

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import type { Exercise, Workout } from '../lib/types'
+import type { Exercise, ExercisePlan, Plans, SetsTarget, Workout } from '../lib/types'
 import WorkoutScreen from './WorkoutScreen'
 
 const exercises: Exercise[] = [
@@ -15,17 +15,17 @@ const builtIn: Workout = {
   id: 't',
   name: 'אימון בדיקה',
   builtIn: true,
-  exercises: [
-    {
-      exerciseId: 'bench',
-      machines: [
-        { machine: 'כבל', weight: 30, unit: 'kg' },
-        { machine: 'מכונה', weight: 7, unit: 'other' },
-      ],
-    },
-    { exerciseId: 'row', machines: [] },
-    { exerciseId: 'walk', machines: [], cardio: { speedKmh: 5.5, inclinePct: 12 } },
-  ],
+  exercises: [{ exerciseId: 'bench' }, { exerciseId: 'row' }, { exerciseId: 'walk' }],
+}
+
+const plans: Plans = {
+  bench: {
+    machines: [
+      { machine: 'כבל', weight: 30, unit: 'kg' },
+      { machine: 'מכונה', weight: 7, unit: 'other' },
+    ],
+  },
+  walk: { machines: [], cardio: { speedKmh: 5.5, inclinePct: 12 } },
 }
 
 const custom: Workout = { ...builtIn, id: 'c', name: 'האימון שלי', builtIn: false }
@@ -33,11 +33,12 @@ const custom: Workout = { ...builtIn, id: 'c', name: 'האימון שלי', buil
 function renderScreen(workout: Workout = builtIn) {
   const props = {
     onUpdate: vi.fn<(workout: Workout) => void>(),
+    onSavePlan: vi.fn<(exerciseId: string, plan: ExercisePlan) => void>(),
     onCreateExercise: vi.fn(),
     onDelete: vi.fn(),
     onBack: vi.fn(),
   }
-  render(<WorkoutScreen workout={workout} exercises={exercises} {...props} />)
+  render(<WorkoutScreen workout={workout} exercises={exercises} plans={plans} {...props} />)
   return props
 }
 
@@ -55,7 +56,7 @@ describe('WorkoutScreen', () => {
 
   it('edits one exercise and saves only that exercise', async () => {
     const user = userEvent.setup()
-    const { onUpdate } = renderScreen()
+    const { onSavePlan } = renderScreen()
     const bench = screen.getByRole('region', { name: 'לחיצת חזה' })
 
     await user.click(within(bench).getByRole('button', { name: 'עריכת לחיצת חזה' }))
@@ -64,26 +65,23 @@ describe('WorkoutScreen', () => {
     await user.type(within(bench).getByLabelText('משקל מכונה 1'), '32.5')
     await user.click(within(bench).getByRole('button', { name: 'שמור' }))
 
-    expect(onUpdate).toHaveBeenCalledWith({
-      ...builtIn,
-      exercises: [
+    expect(onSavePlan.mock.calls).toEqual([
+      [
+        'bench',
         {
-          exerciseId: 'bench',
           machines: [
             { machine: 'כבל', weight: 32.5, unit: 'kg' },
             { machine: 'מכונה', weight: 7, unit: 'other' },
           ],
         },
-        builtIn.exercises[1],
-        builtIn.exercises[2],
       ],
-    })
+    ])
     expect(within(bench).queryByLabelText('משקל מכונה 1')).not.toBeInTheDocument()
   })
 
   it('opens an exercise with no plan with one empty machine row, and drops it if left empty', async () => {
     const user = userEvent.setup()
-    const { onUpdate } = renderScreen()
+    const { onSavePlan } = renderScreen()
     const row = screen.getByRole('region', { name: 'חתירה' })
 
     await user.click(within(row).getByRole('button', { name: 'עריכת חתירה' }))
@@ -94,8 +92,7 @@ describe('WorkoutScreen', () => {
     await user.selectOptions(within(row).getByLabelText('יחידה מכונה 2'), 'lb')
     await user.click(within(row).getByRole('button', { name: 'שמור' }))
 
-    expect(onUpdate.mock.calls[0][0].exercises[1]).toEqual({
-      exerciseId: 'row',
+    expect(onSavePlan).toHaveBeenCalledWith('row', {
       machines: [{ machine: 'משקולות', weight: 20, unit: 'lb' }],
     })
   })
@@ -131,20 +128,20 @@ describe('WorkoutScreen', () => {
 
   it('cancel discards the changes', async () => {
     const user = userEvent.setup()
-    const { onUpdate } = renderScreen()
+    const { onSavePlan } = renderScreen()
     const bench = screen.getByRole('region', { name: 'לחיצת חזה' })
 
     await user.click(within(bench).getByRole('button', { name: 'עריכת לחיצת חזה' }))
     await user.click(within(bench).getByRole('button', { name: 'מחיקת מכונה 1' }))
     await user.click(within(bench).getByRole('button', { name: 'ביטול' }))
 
-    expect(onUpdate).not.toHaveBeenCalled()
+    expect(onSavePlan).not.toHaveBeenCalled()
     expect(within(bench).getByText('כבל: 30 ק״ג')).toBeInTheDocument()
   })
 
   it('edits cardio speed and incline', async () => {
     const user = userEvent.setup()
-    const { onUpdate } = renderScreen()
+    const { onSavePlan } = renderScreen()
     const walk = screen.getByRole('region', { name: 'הליכה בשיפוע' })
 
     await user.click(within(walk).getByRole('button', { name: 'עריכת הליכה בשיפוע' }))
@@ -155,8 +152,7 @@ describe('WorkoutScreen', () => {
     await user.type(within(walk).getByLabelText('שיפוע (%)'), '15')
     await user.click(within(walk).getByRole('button', { name: 'שמור' }))
 
-    expect(onUpdate.mock.calls[0][0].exercises[2]).toEqual({
-      exerciseId: 'walk',
+    expect(onSavePlan).toHaveBeenCalledWith('walk', {
       machines: [],
       cardio: { speedKmh: 6, inclinePct: 15 },
     })
@@ -176,6 +172,45 @@ describe('WorkoutScreen', () => {
   it('a built-in workout has no buttons to reorder exercises', () => {
     renderScreen()
     expect(screen.queryByRole('button', { name: /^הזזת/ })).not.toBeInTheDocument()
+  })
+
+  describe('sets, reps and rest', () => {
+    const target: SetsTarget = { kind: 'sets', sets: 3, minReps: 8, maxReps: 12, restSec: 90, restAfterSec: 120 }
+
+    it('shows them on the card, and the time for cardio', () => {
+      renderScreen({
+        ...builtIn,
+        exercises: [
+          { exerciseId: 'bench', target },
+          { exerciseId: 'row', target: { ...target, restAfterSec: undefined } },
+          { exerciseId: 'walk', target: { kind: 'duration', minutes: 20 } },
+        ],
+      })
+      const bench = screen.getByRole('region', { name: 'לחיצת חזה' })
+      expect(bench).toHaveTextContent('3 סטים')
+      expect(bench).toHaveTextContent('8–12 חזרות')
+      expect(bench).toHaveTextContent('מנוחה בין סטים: 90 שנ׳')
+      expect(bench).toHaveTextContent('לפני התרגיל הבא: 2 דק׳')
+      expect(screen.getByRole('region', { name: 'חתירה' })).not.toHaveTextContent('לפני התרגיל הבא')
+      expect(screen.getByRole('region', { name: 'הליכה בשיפוע' })).toHaveTextContent('20 דק׳אפשר להתחיל מיד')
+    })
+
+    it('shows a superset as one group with its rounds and rest once', () => {
+      renderScreen({
+        ...builtIn,
+        exercises: [
+          { exerciseId: 'bench', target },
+          { exerciseId: 'row', target, superset: 1 },
+          { exerciseId: 'fly', target, superset: 1 },
+        ],
+      })
+      const group = screen.getByRole('region', { name: 'סופרסט: חתירה + פרפר' })
+      expect(within(group).getByRole('region', { name: 'חתירה' })).toBeInTheDocument()
+      expect(within(group).getByRole('region', { name: 'פרפר' })).toBeInTheDocument()
+      expect(within(group).queryByRole('region', { name: 'לחיצת חזה' })).not.toBeInTheDocument()
+      expect(within(group).getAllByText(/3 סבבים/)).toHaveLength(1)
+      expect(group).toHaveTextContent('מנוחה בין סבבים: 90 שנ׳')
+    })
   })
 
   describe('a workout the user created', () => {
@@ -221,7 +256,7 @@ describe('WorkoutScreen', () => {
       expect(within(panel).queryByRole('button', { name: /לחיצת חזה/ })).not.toBeInTheDocument()
       await user.click(within(panel).getByRole('button', { name: '+ פרפר' }))
 
-      expect(onUpdate.mock.calls[0][0].exercises.at(-1)).toEqual({ exerciseId: 'fly', machines: [] })
+      expect(onUpdate.mock.calls[0][0].exercises.at(-1)).toEqual({ exerciseId: 'fly' })
     })
 
     it('creates a new exercise', async () => {

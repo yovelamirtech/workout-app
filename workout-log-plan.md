@@ -7,7 +7,7 @@ A simple, mobile-first web app for logging gym workouts and knowing what to lift
 ## ⚠️ Read first — how to work with this file (every agent, every session)
 
 1. **Read this whole file before writing any code.**
-2. **Work in order.** Phase 0 and Phase 1 are the **MVP for a programming class on CI/CD**. They must stay small and simple and be fully tested. The owner approved working on Phase 2 and later (2026-11-01). Always build on the current plan model (`plan.ts`, `workout-plan:v1`); do not bring back the old log model unless the owner asks.
+2. **Work in order.** Phase 0 and Phase 1 are the **MVP for a programming class on CI/CD**. They must stay small and simple and be fully tested. The owner approved working on Phase 2 and later (2026-11-01). Always build on the current plan model (`plan.ts`, `workout-plan:v2`); do not bring back the old log model unless the owner asks.
 3. When you **start** a task, set its Status to 🟡.
 4. When you **finish** a task, set it to ✅ and fill in "Notes / what's left": what you did, any decisions you made, anything that is still missing.
 5. If you only partly finish, keep it 🟡 and write **exactly** what remains, so the next agent can continue without guessing.
@@ -25,7 +25,9 @@ A simple, mobile-first web app for logging gym workouts and knowing what to lift
 
 One exercise can be done on several machines that work the same muscle (a cable machine, a plate-loaded machine, plain dumbbells...). Each has different numbers and mechanics, so each exercise holds one weight per machine, with a machine name and unit typed by the user. Units: kg, lb, or "other" (a machine-specific number, shown without a unit). Units are never converted or compared between machines. Cardio exercises hold speed (km/h) and incline (%).
 
-The two default workouts are built in: their exercise list is fixed and they can't be renamed or deleted. The user can create workouts, add exercises to them (from the existing list or a new exercise with a name and type), remove and reorder exercises, rename and delete them. Built-in workouts can't be reordered either. Plans belong to a workout: the same exercise in two workouts keeps separate numbers.
+The four default workouts (day 1–4, the owner's plan from 2026-12-27) are built in, with sets, reps and rest times for each exercise and supersets shown as one group (display only, not editable): their exercise list is fixed and they can't be renamed or deleted. The user can create workouts, add exercises to them (from the existing list or a new exercise with a name and type), remove and reorder exercises, rename and delete them. Built-in workouts can't be reordered either. Machines, weights and cardio settings belong to the exercise: they are shared by every workout that has it. Exercises with different names (e.g. "כתף צדדית" and "כתף צדדית בכבל") are separate.
+
+The home screen highlights one built-in workout, starting with day 1. It moves to the next day (after day 4, back to day 1) only after the highlighted workout was opened and that local calendar day is over. Opening another workout changes nothing. Custom workouts are not part of the cycle.
 
 Everything is stored locally in the browser. No backend, no login.
 
@@ -62,11 +64,13 @@ src/
   lib/
     types.ts
     plan.ts             + plan.test.ts      (formatting, cleaning machines, workout changes)
+    rotation.ts         + rotation.test.ts  (which day is highlighted)
     storage.ts          + storage.test.ts
   data/
-    defaultWorkouts.ts
+    defaultWorkouts.ts  + defaultWorkouts.test.ts
   components/
     ExerciseCard.tsx    (view the plan, edit one exercise)
+    TargetView.tsx      (sets, reps, rest)
     MachineRow.tsx
     useFitText.ts       (shrink a machine line to fit the card)
     AddExercisePanel.tsx
@@ -89,6 +93,7 @@ interface Exercise {
   id: string;
   name: string;            // Hebrew display name
   type: ExerciseType;
+  englishName?: string;
 }
 
 type WeightUnit = 'kg' | 'lb' | 'other';   // 'other' = machine-specific number, no unit shown
@@ -104,26 +109,39 @@ interface CardioPlan {
   inclinePct: number;      // 0 = not set
 }
 
-interface WorkoutExercise {  // one exercise in a workout, with its plan
-  exerciseId: string;
+interface ExercisePlan {     // what to use; belongs to the exercise, shared by all workouts
   machines: MachineEntry[];  // weight exercises
   cardio?: CardioPlan;       // cardio exercises
 }
 
+type ExerciseTarget =
+  | { kind: 'sets'; sets: number; minReps: number; maxReps: number; restSec: number; restAfterSec?: number }
+  | { kind: 'duration'; minutes: number };
+
+interface WorkoutExercise {
+  exerciseId: string;
+  target?: ExerciseTarget;   // only in the default workouts
+  superset?: number;         // neighbours with the same number form a superset
+}
+
+interface Rotation {         // the highlighted day
+  workoutId: string;
+  openedOn: string | null;   // local YYYY-MM-DD, null = not opened yet
+}
+
 interface Workout {
   id: string;
-  name: string;            // e.g. "רגליים + ידיים"
+  name: string;            // e.g. "יום 1: חזה, גב, כתפיים"
   builtIn: boolean;        // default workouts: fixed exercises, no rename/delete
   exercises: WorkoutExercise[];
 }
 ```
 
-Stored as `{ workouts, customExercises }` under `workout-plan:v1`. On first load (or corrupt data) the default workouts are used with an empty plan. The old log key `workout-log:v1` is not read or deleted.
+Stored as `{ workouts, customExercises, plans, rotation }` under `workout-plan:v2`. On first load (or corrupt data) the default workouts are used with no plans. Older keys (`workout-log:v1`, `workout-plan:v1`) are not read or deleted.
 
 ### Default workouts (seed data)
 
-- **רגליים + ידיים:** squat / leg press, leg curl, leg extension, calves, cable biceps curl, cable triceps extension
-- **חזה, גב, כתפיים + קרדיו:** bench press, lat pulldown, machine fly, machine row, cable lateral raise, incline walk (cardio: speed and incline)
+Four days, in `src/data/defaultWorkouts.ts`: day 1 and 3 are chest, back, shoulders and an incline walk; day 2 and 4 are legs, arms, abs.
 
 ---
 
@@ -132,7 +150,8 @@ Stored as `{ workouts, customExercises }` under `workout-plan:v1`. On first load
 - `formatMachine`: "כבל: 40 ק״ג"; without a name just the weight; without a weight "כבל: —".
 - `formatCardio`: "מהירות 5.5 קמ״ש · שיפוע 12%", only the parts that are set, or `null`.
 - `cleanMachines`: on save, trims names and drops rows with no name and no weight.
-- `updateWorkoutExercise`, `addExerciseToWorkout` (at most once), `removeExerciseFromWorkout`, `moveExerciseInWorkout` (one place up or down, no-op at the edges), `createWorkout`, `createExercise`.
+- `formatRest`: "90 שנ׳", "2 דק׳". `groupSupersets`: neighbours with the same superset number.
+- `addExerciseToWorkout` (at most once), `removeExerciseFromWorkout`, `moveExerciseInWorkout` (one place up or down, no-op at the edges), `createWorkout`, `createExercise`.
 
 The "last time" rule (`lastTime.ts`) and the history were removed on 2026-10-30 together with the log.
 
@@ -188,6 +207,15 @@ The "last time" rule (`lastTime.ts`) and the history were removed on 2026-10-30 
 | 1c.2 | Custom workouts | create, rename, delete workouts; add (existing or new) and remove exercises; built-in workouts stay fixed | ✅ | Custom exercises are kept in the library even when removed from a workout; there is no UI to delete or rename them yet. No reordering. |
 | 1c.3 | Tap a card to edit, keep one machine | tapping anywhere on an exercise card opens its editor; a scroll does not; the only remaining machine can't be deleted | ✅ | PR #5. In `ExerciseCard` a touch that moved is treated as a scroll and ignored. The delete button of the last machine row is disabled (`MachineRow`). Covered in `WorkoutScreen.test.tsx`. |
 | 1c.4 | Long machine names fit the card | a long machine line shrinks a little (text-lg → base → sm) to fit on one line; if it still doesn't fit it wraps, and nothing sticks out of the card | ✅ | `useFitText` hook (`src/components/useFitText.ts`) measures the line and re-fits when the card width changes (ResizeObserver). Used for each machine line in `ExerciseCard`. Unit tests in `useFitText.test.tsx`. Checked in the browser at phone width (320px). |
+
+### Phase 1d — New 4-day plan (owner change, 2026-12-27)
+
+| # | Task | Done when | Status | Notes / what's left |
+|---|------|-----------|--------|---------------------|
+| 1d.1 | New default workouts | the owner's 4 days replace the old two; old data dropped | ✅ | `defaultWorkouts.test.ts` compares the data with the owner's text. New storage key `workout-plan:v2`. Default workouts always come from the code. |
+| 1d.2 | Shared plans | a machine added to an exercise shows in every workout that has it | ✅ | `plans` by exercise id in `AppData`; replaces plans per workout (1c.1). Also applies to custom workouts. |
+| 1d.3 | Sets, reps, rest, supersets | shown on each card; a superset is one group with its rounds and rest shown once | ✅ | `TargetView`. Display only; custom workouts have no targets. |
+| 1d.4 | Highlighted day | see "Product" | ✅ | `rotation.ts`. The date is checked again when the app comes back to the foreground. |
 
 ### Phase 2 — A genuinely useful app
 
@@ -250,3 +278,4 @@ Add one line at the end of every session.
 | 2026-11-01 | Claude Code | Reviewed the plan against the code. Added 1c.3 (PR #5), noted that Phase 3 needs history again, removed the stop after Phase 1 (owner approved Phase 2+). No code changes. | Owner's next session: Phase 2 and later. Open MVP items: 0.5 (red CI demo), 1.8 (README screenshot). |
 | 2026-11-01 | Claude Code | 2.1: reorder exercises in custom workouts with ↑/↓ buttons (`moveExerciseInWorkout` + unit and component tests). Checked in the browser at phone width. lint, test (43 tests) and build pass. | 2.2: muscle group and rename/delete custom exercises. Open MVP items: 0.5 (red CI demo), 1.8 (README screenshot). |
 | 2026-11-03 | Claude Code | 1c.4: a long machine name shrinks a little to fit the card, and wraps instead of sticking out when it is very long. lint, test (46 tests) and build pass. | 2.2: muscle group and rename/delete custom exercises. Open MVP items: 0.5 (red CI demo), 1.8 (README screenshot). |
+| 2026-12-27 | Claude Code | Phase 1d: the owner's new 4-day plan with sets, reps, rest and supersets; machines shared between days; highlighted day on the home screen; old data dropped. Checked in the browser at phone width. lint, test (60 tests) and build pass. | Owner to try it on the phone. Open MVP items: 0.5 (red CI demo), 1.8 (README screenshot). |
