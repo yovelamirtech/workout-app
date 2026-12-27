@@ -6,10 +6,11 @@ import {
   createWorkout,
   formatCardio,
   formatMachine,
+  formatRest,
   formatWeight,
+  groupSupersets,
   moveExerciseInWorkout,
   removeExerciseFromWorkout,
-  updateWorkoutExercise,
 } from './plan'
 import type { Workout } from './types'
 
@@ -18,8 +19,8 @@ const workout: Workout = {
   name: 'אימון',
   builtIn: false,
   exercises: [
-    { exerciseId: 'bench', machines: [{ machine: 'כבל', weight: 30, unit: 'kg' }] },
-    { exerciseId: 'row', machines: [] },
+    { exerciseId: 'bench' },
+    { exerciseId: 'row' },
   ],
 }
 
@@ -78,22 +79,23 @@ describe('cleanMachines', () => {
   })
 })
 
-describe('workout changes', () => {
-  it('updates only the edited exercise', () => {
-    const updated = updateWorkoutExercise(workout, {
-      exerciseId: 'bench',
-      machines: [{ machine: 'כבל', weight: 32.5, unit: 'kg' }],
-    })
-    expect(updated.exercises).toEqual([
-      { exerciseId: 'bench', machines: [{ machine: 'כבל', weight: 32.5, unit: 'kg' }] },
-      { exerciseId: 'row', machines: [] },
-    ])
-    expect(workout.exercises[0].machines[0].weight).toBe(30)
+describe('formatRest', () => {
+  it('shows seconds up to a minute and a half, and whole minutes from 2', () => {
+    expect([60, 90, 120, 150, 180].map(formatRest)).toEqual(['60 שנ׳', '90 שנ׳', '2 דק׳', '150 שנ׳', '3 דק׳'])
   })
+})
 
-  it('adds an exercise with an empty plan, at most once', () => {
+describe('groupSupersets', () => {
+  it('groups neighbours with the same superset number only', () => {
+    const items = [{ id: 'a' }, { id: 'b' }, { id: 'c', superset: 1 }, { id: 'd', superset: 1 }, { id: 'e', superset: 2 }]
+    expect(groupSupersets(items).map((group) => group.map((item) => item.id))).toEqual([['a'], ['b'], ['c', 'd'], ['e']])
+  })
+})
+
+describe('workout changes', () => {
+  it('adds an exercise at most once', () => {
     const added = addExerciseToWorkout(workout, 'fly')
-    expect(added.exercises.at(-1)).toEqual({ exerciseId: 'fly', machines: [] })
+    expect(added.exercises.at(-1)).toEqual({ exerciseId: 'fly' })
     expect(addExerciseToWorkout(added, 'fly').exercises).toHaveLength(3)
   })
 

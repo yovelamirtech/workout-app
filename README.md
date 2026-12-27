@@ -7,8 +7,10 @@ A simple, mobile-first web app (Hebrew, RTL) that keeps your **workout plan**: o
 - Pick a workout and see each exercise as plain text: machine and weight (kg, lb, or "other" for a machine-specific number). Cardio shows speed and incline.
 - Tap "ערוך" on one exercise, change it, tap "שמור". Only that exercise is edited, and the change is saved right away for next time. There is no history and no "finish workout" step.
 - One exercise can be done on several machines; each has its own name, weight and unit.
-- The two default workouts have a fixed exercise list. You can create your own workouts, add, remove or reorder exercises (existing ones or new ones you create), rename and delete them.
-- Plans belong to a workout: the same exercise in two workouts keeps separate numbers.
+- The four default workouts (day 1–4) have a fixed exercise list with sets, reps and rest times; supersets are shown as one group.
+- The home screen highlights the workout to do. The highlight moves to the next day only after the highlighted workout was opened and that calendar day is over.
+- You can create your own workouts, add, remove or reorder exercises (existing ones or new ones you create), rename and delete them.
+- Machines and weights belong to the exercise: change them in one workout and they change in every workout that has it.
 - Everything is stored locally in the browser (localStorage). No backend, no login.
 
 **Live site:** https://yovelamirtech.github.io/workout-app/
@@ -17,11 +19,12 @@ A simple, mobile-first web app (Hebrew, RTL) that keeps your **workout plan**: o
 
 ## The plan
 
-- Data is stored under the `workout-plan:v1` key. The old workout log (`workout-log:v1`) is not read: the plan starts from scratch.
+- Data is stored under the `workout-plan:v2` key. Data of older versions (`workout-log:v1`, `workout-plan:v1`) is not read: the plan starts from scratch.
+- The default workouts always come from [`src/data/defaultWorkouts.ts`](src/data/defaultWorkouts.ts), not from saved data.
 - Saving an exercise trims machine names and drops rows left completely empty.
 - Units are never converted or compared between machines.
 
-The logic lives in [`src/lib/plan.ts`](src/lib/plan.ts) and is fully unit-tested.
+The logic lives in [`src/lib/plan.ts`](src/lib/plan.ts) and [`src/lib/rotation.ts`](src/lib/rotation.ts) (the highlighted day) and is fully unit-tested.
 
 ## Run locally
 

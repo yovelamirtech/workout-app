@@ -2,18 +2,22 @@ import { useState } from 'react'
 import AddExercisePanel from '../components/AddExercisePanel'
 import ExerciseCard from '../components/ExerciseCard'
 import { fieldClass } from '../components/fields'
+import TargetView from '../components/TargetView'
 import {
   addExerciseToWorkout,
+  emptyPlan,
+  groupSupersets,
   moveExerciseInWorkout,
   removeExerciseFromWorkout,
-  updateWorkoutExercise,
 } from '../lib/plan'
-import type { Exercise, ExerciseType, Workout } from '../lib/types'
+import type { Exercise, ExercisePlan, ExerciseType, Plans, Workout } from '../lib/types'
 
 interface WorkoutScreenProps {
   workout: Workout
   exercises: Exercise[] // every known exercise, default and custom
+  plans: Plans
   onUpdate: (workout: Workout) => void
+  onSavePlan: (exerciseId: string, plan: ExercisePlan) => void
   onCreateExercise: (name: string, type: ExerciseType) => void
   onDelete: () => void
   onBack: () => void
@@ -22,7 +26,9 @@ interface WorkoutScreenProps {
 export default function WorkoutScreen({
   workout,
   exercises,
+  plans,
   onUpdate,
+  onSavePlan,
   onCreateExercise,
   onDelete,
   onBack,
@@ -32,9 +38,28 @@ export default function WorkoutScreen({
 
   const items = workout.exercises.flatMap((item) => {
     const exercise = exercises.find((e) => e.id === item.exerciseId)
-    return exercise ? [{ item, exercise }] : []
+    return exercise ? [{ ...item, exercise }] : []
   })
   const available = exercises.filter((exercise) => !workout.exercises.some((item) => item.exerciseId === exercise.id))
+
+  function renderCard({ exercise, target, superset }: (typeof items)[number]) {
+    const index = items.findIndex((item) => item.exerciseId === exercise.id)
+    return (
+      <ExerciseCard
+        key={exercise.id}
+        exercise={exercise}
+        plan={plans[exercise.id] ?? emptyPlan()}
+        target={superset === undefined ? target : undefined}
+        onSave={(plan) => onSavePlan(exercise.id, plan)}
+        onRemove={workout.builtIn ? undefined : () => onUpdate(removeExerciseFromWorkout(workout, exercise.id))}
+        movable={!workout.builtIn}
+        onMoveUp={index > 0 ? () => onUpdate(moveExerciseInWorkout(workout, exercise.id, -1)) : undefined}
+        onMoveDown={
+          index < items.length - 1 ? () => onUpdate(moveExerciseInWorkout(workout, exercise.id, 1)) : undefined
+        }
+      />
+    )
+  }
 
   function saveName() {
     if (newName === null || newName.trim() === '') return
@@ -84,22 +109,25 @@ export default function WorkoutScreen({
 
       {items.length === 0 && <p className="text-slate-500">אין עדיין תרגילים באימון</p>}
 
-      {items.map(({ item, exercise }, index) => (
-        <ExerciseCard
-          key={item.exerciseId}
-          exercise={exercise}
-          item={item}
-          onSave={(updated) => onUpdate(updateWorkoutExercise(workout, updated))}
-          onRemove={workout.builtIn ? undefined : () => onUpdate(removeExerciseFromWorkout(workout, item.exerciseId))}
-          movable={!workout.builtIn}
-          onMoveUp={index > 0 ? () => onUpdate(moveExerciseInWorkout(workout, item.exerciseId, -1)) : undefined}
-          onMoveDown={
-            index < items.length - 1
-              ? () => onUpdate(moveExerciseInWorkout(workout, item.exerciseId, 1))
-              : undefined
-          }
-        />
-      ))}
+      {groupSupersets(items).map((group) =>
+        group.length === 1 ? (
+          renderCard(group[0])
+        ) : (
+          <section
+            key={group[0].exerciseId}
+            aria-label={`סופרסט: ${group.map(({ exercise }) => exercise.name).join(' + ')}`}
+            className="flex flex-col gap-2 rounded-2xl border-2 border-blue-300 bg-blue-100/60 p-2"
+          >
+            <div className="px-2 pt-1">
+              <p className="font-bold text-blue-900">
+                סופרסט <span className="text-sm font-normal text-slate-600">התרגילים ברצף, בלי מנוחה ביניהם</span>
+              </p>
+              {group[0].target && <TargetView target={group[0].target} superset />}
+            </div>
+            {group.map(renderCard)}
+          </section>
+        ),
+      )}
 
       {!workout.builtIn &&
         (adding ? (

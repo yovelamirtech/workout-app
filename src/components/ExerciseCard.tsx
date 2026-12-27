@@ -1,15 +1,18 @@
 import { useRef, useState } from 'react'
 import type { MouseEvent, PointerEvent } from 'react'
 import { cleanMachines, emptyMachineEntry, formatCardio, formatMachine } from '../lib/plan'
-import type { CardioPlan, Exercise, MachineEntry, WorkoutExercise } from '../lib/types'
+import type { CardioPlan, Exercise, ExercisePlan, ExerciseTarget, MachineEntry } from '../lib/types'
 import { fieldClass, toNumber } from './fields'
 import MachineRow from './MachineRow'
+import TargetView from './TargetView'
 import { useFitText } from './useFitText'
 
 interface ExerciseCardProps {
   exercise: Exercise
-  item: WorkoutExercise
-  onSave: (item: WorkoutExercise) => void
+  plan: ExercisePlan
+  // Omitted inside a superset, which shows the target once for all its exercises
+  target?: ExerciseTarget
+  onSave: (plan: ExercisePlan) => void
   // Only for exercises the user may remove (workouts they created)
   onRemove?: () => void
   // Only in workouts the user created; undefined at the edge (the button is shown disabled)
@@ -25,7 +28,8 @@ const TAP_SLOP = 10
 // Shows the plan for one exercise; tapping the card (or "ערוך") opens an editor for this exercise only
 export default function ExerciseCard({
   exercise,
-  item,
+  plan,
+  target,
   onSave,
   onRemove,
   onMoveUp,
@@ -55,7 +59,14 @@ export default function ExerciseCard({
       onClick={editing ? undefined : openOnTap}
     >
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-lg font-semibold">{exercise.name}</h3>
+        <div>
+          <h3 className="text-lg font-semibold">{exercise.name}</h3>
+          {exercise.englishName && (
+            <p dir="ltr" lang="en" className="text-end text-sm text-slate-500">
+              {exercise.englishName}
+            </p>
+          )}
+        </div>
         {!editing && (
           // Taps on these buttons (even a disabled one) are not a tap on the card
           <div className="flex shrink-0 items-center" onClick={(e) => e.stopPropagation()}>
@@ -77,10 +88,12 @@ export default function ExerciseCard({
         )}
       </div>
 
+      {target && <TargetView target={target} />}
+
       {editing ? (
         <ExerciseEditor
           exercise={exercise}
-          item={item}
+          plan={plan}
           onSave={(updated) => {
             onSave(updated)
             setEditing(false)
@@ -89,7 +102,7 @@ export default function ExerciseCard({
           onRemove={onRemove}
         />
       ) : (
-        <PlanView exercise={exercise} item={item} />
+        <PlanView exercise={exercise} plan={plan} />
       )}
     </section>
   )
@@ -109,14 +122,14 @@ function MoveButton({ label, symbol, onMove }: { label: string; symbol: string; 
   )
 }
 
-function PlanView({ exercise, item }: { exercise: Exercise; item: WorkoutExercise }) {
+function PlanView({ exercise, plan }: { exercise: Exercise; plan: ExercisePlan }) {
   if (exercise.type === 'cardio') {
-    return <p className="mt-1 text-lg">{formatCardio(item.cardio) ?? <NotSet />}</p>
+    return <p className="mt-1 text-lg">{formatCardio(plan.cardio) ?? <NotSet />}</p>
   }
-  if (item.machines.length === 0) return <NotSet />
+  if (plan.machines.length === 0) return <NotSet />
   return (
     <ul className="mt-1 flex flex-col gap-1">
-      {item.machines.map((entry, index) => (
+      {plan.machines.map((entry, index) => (
         <MachineLine key={index} text={formatMachine(entry)} />
       ))}
     </ul>
@@ -140,21 +153,21 @@ function NotSet() {
 
 interface ExerciseEditorProps {
   exercise: Exercise
-  item: WorkoutExercise
-  onSave: (item: WorkoutExercise) => void
+  plan: ExercisePlan
+  onSave: (plan: ExercisePlan) => void
   onCancel: () => void
   onRemove?: () => void
 }
 
-function ExerciseEditor({ exercise, item, onSave, onCancel, onRemove }: ExerciseEditorProps) {
+function ExerciseEditor({ exercise, plan, onSave, onCancel, onRemove }: ExerciseEditorProps) {
   // An exercise with no machines yet opens with one empty row, ready to type into
   const [machines, setMachines] = useState<MachineEntry[]>(() =>
-    item.machines.length > 0 ? item.machines.map((entry) => ({ ...entry })) : [emptyMachineEntry()],
+    plan.machines.length > 0 ? plan.machines.map((entry) => ({ ...entry })) : [emptyMachineEntry()],
   )
-  const [cardio, setCardio] = useState<CardioPlan>(() => item.cardio ?? { speedKmh: 0, inclinePct: 0 })
+  const [cardio, setCardio] = useState<CardioPlan>(() => plan.cardio ?? { speedKmh: 0, inclinePct: 0 })
 
   function save() {
-    onSave(exercise.type === 'cardio' ? { ...item, cardio } : { ...item, machines: cleanMachines(machines) })
+    onSave(exercise.type === 'cardio' ? { ...plan, cardio } : { ...plan, machines: cleanMachines(machines) })
   }
 
   function remove() {

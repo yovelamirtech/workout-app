@@ -4,11 +4,12 @@ import type { Workout } from '../lib/types'
 
 interface HomeScreenProps {
   workouts: Workout[]
+  highlightedId: string // the workout to do now
   onOpenWorkout: (workoutId: string) => void
   onCreateWorkout: (name: string) => void
 }
 
-export default function HomeScreen({ workouts, onOpenWorkout, onCreateWorkout }: HomeScreenProps) {
+export default function HomeScreen({ workouts, highlightedId, onOpenWorkout, onCreateWorkout }: HomeScreenProps) {
   const [newName, setNewName] = useState<string | null>(null) // non-null while the form is open
 
   return (
@@ -18,11 +19,16 @@ export default function HomeScreen({ workouts, onOpenWorkout, onCreateWorkout }:
         <button
           key={workout.id}
           type="button"
-          className="min-h-20 rounded-xl bg-white p-4 text-start shadow-sm hover:bg-blue-50 active:bg-blue-100"
+          className={`min-h-20 rounded-xl p-4 text-start shadow-sm ${
+            workout.id === highlightedId
+              ? 'bg-blue-700 text-white hover:bg-blue-800 active:bg-blue-900'
+              : 'bg-white hover:bg-blue-50 active:bg-blue-100'
+          }`}
           onClick={() => onOpenWorkout(workout.id)}
         >
+          {workout.id === highlightedId && <span className="block text-sm font-semibold">האימון להיום</span>}
           <span className="block text-lg font-semibold">{workout.name}</span>
-          <span className="block text-sm text-slate-500">{workout.exercises.length} תרגילים</span>
+          <span className={`block text-sm ${workout.id === highlightedId ? 'text-blue-100' : 'text-slate-500'}`}>{workout.exercises.length} תרגילים</span>
         </button>
       ))}
 
